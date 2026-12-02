@@ -19,7 +19,7 @@ Le thème est sombre par défaut ; le bouton en bas du menu bascule vers le thè
 
 ## Format de la prise
 
-Le Studio propose le format de la prise : **MP3 192 kbit/s stéréo** (par défaut, lisible partout) ou **WebM Opus 128 kbit/s** (plus léger, pour Chrome, Edge et Firefox). Le fichier est nommé d'après l'émission, la date et l'heure, et se télécharge depuis le Studio ; il n'est pas conservé dans le navigateur. Si l'encodage MP3 n'est pas possible sur le poste, l'application l'indique et enregistre en WebM, Ogg ou M4A. Le MP3 est encodé dans la page pendant la prise (environ 85 Mo par heure).
+Le Studio propose le format de la prise : **MP3 192 kbit/s stéréo** (par défaut, lisible partout) ou **WebM Opus 128 kbit/s** (plus léger, pour Chrome, Edge et Firefox). Le fichier est nommé d'après l'émission, la date et l'heure, et se télécharge depuis le Studio. Les prises d'une séance s'accumulent dans une liste (jusqu'à 12, ou 600 Mio) : chacune a son lecteur, son bouton Télécharger et son bouton Supprimer, et une nouvelle prise ne remplace jamais la précédente (« prise1 », « prise2 »… dans le nom du fichier). Elles ne sont gardées qu'en mémoire du navigateur : le navigateur prévient avant de fermer la page tant qu'une prise n'est pas téléchargée. Si l'encodage MP3 n'est pas possible sur le poste, l'application l'indique et enregistre en WebM, Ogg ou M4A. Le MP3 est encodé dans la page pendant la prise (environ 85 Mo par heure).
 
 L'encodeur MP3 (lamejs, portage de LAME) est sous **licence LGPL 3.0**, seule exception à la licence MIT : il reste un fichier séparé et remplaçable, `src/vendor/lame.min.js`, voir `src/vendor/LISEZMOI.txt` et `src/vendor/LGPL-3.0.txt`.
 

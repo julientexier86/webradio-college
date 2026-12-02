@@ -26,7 +26,13 @@ const documentLabels = Object.fromEntries(Object.values(docsFormation).map(([ste
 const uid = () => globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
 const fresh = () => ({version:1, starter:false, active:"", episodes:[], progress:[], studio:[], pads:Array.from({length:8}, () => ({label:"", source:"", license:""}))});
 let data = fresh();
-let audio, audioSlot, studioSoundNode, recorder, recordingUrl, recordingName;
+let audio, audioSlot, studioSoundNode, recorder;
+// Prises de la séance : gardées en mémoire du navigateur jusqu'au téléchargement (aucune n'en remplace une autre).
+const takes = [];
+let takeCount = 0;
+const MAX_TAKES = 12, MAX_TAKES_BYTES = 600*1024*1024;
+const takesBytes = () => takes.reduce((sum,take)=>sum+take.size,0);
+const megabytes = (bytes) => `${(bytes/1048576).toFixed(bytes<10485760?1:0).replace(".",",")} Mio`;
 const studio = {mode:"classroom",device:"",devices:[],inputLevel:100,jingleLevel:65,graph:null,busy:false,startedAt:0,onair:false,format:"mp3",monitor:"jingles",monitorLevel:80,sink:"",outputs:[],shown:{}};
 try { if (localStorage.getItem(`${key}-format`)==="webm") studio.format="webm"; } catch { /* format par défaut */ }
 try {
@@ -401,6 +407,14 @@ function regie() {
   ${studioPanel()}`;
 }
 
+function takesPanel() {
+  if (!takes.length) return "";
+  const pending = takes.filter(take=>!take.saved).length;
+  return `<div class="section takes"><div class="row between"><h3>Prises de cette séance (${takes.length} sur ${MAX_TAKES} au plus)</h3>${takes.length>1?button("Tout télécharger","downloadAll","","no-print"):""}</div>
+    <ul class="take-list">${takes.map((take,index)=>`<li class="take" data-take="${e(take.id)}"><div class="take-head"><strong>Prise ${take.number}</strong><span class="meta">${duration(take.seconds)} · ${megabytes(take.size)} · ${e(take.name)}</span>${take.saved?`<span class="take-saved">téléchargée</span>`:`<span class="take-new">à télécharger</span>`}</div>
+      <div class="row"><audio controls preload="metadata" src="${e(take.url)}"></audio><a class="button" download="${e(take.name)}" href="${e(take.url)}" data-take-download="${e(take.id)}">Télécharger</a>${button("Supprimer","deleteTake",`data-id="${e(take.id)}"`,"danger")}</div></li>`).reverse().join("")}</ul>
+    <p class="meta">${pending ? `${pending} prise${pending>1?"s":""} pas encore téléchargée${pending>1?"s":""} : télécharge-les avant de quitter ou de recharger cette page.` : "Toutes les prises sont téléchargées."} Elles ne sont conservées que dans la mémoire du navigateur ; chaque nouvelle prise s’ajoute aux précédentes.</p></div>`;
+}
 function studioPanel() {
   const consoleMode=studio.mode==="console";
   const locked=Boolean(recorder || studio.busy);
@@ -436,7 +450,7 @@ function studioPanel() {
       ${typeof Audio!=="undefined" && "setSinkId" in Audio.prototype?`<label class="field">Sortie d’écoute<select id="studio-sink"><option value="">Sortie par défaut du poste</option>${studio.outputs.map((device,index)=>`<option value="${e(device.deviceId)}" ${device.deviceId===studio.sink?"selected":""}>${e(device.label || `Sortie audio ${index+1}`)}</option>`).join("")}</select></label>`:""}</div>
       <p class="meta">Cette écoute n’est jamais enregistrée. Avec « Mix complet », branche un casque : le micro passerait sinon dans les haut-parleurs et créerait un larsen. L’écoute passe par le navigateur et peut avoir un léger retard.</p></div>
     ${consoleMode?"":`<div class="row between section"><h3>Cartouchier F1 à F8</h3>${link(bank===0?"Affecter les jingles":"Voir le cartouchier","sons")}</div>${bankNav()}${padButtons("studio-pads")}`}
-    ${recordingUrl?`<div class="section"><h3>Dernière prise</h3><div class="row"><audio controls preload="metadata" src="${e(recordingUrl)}"></audio><a class="button" download="${e(recordingName)}" href="${e(recordingUrl)}">Télécharger la prise</a></div><p class="meta">Télécharge le fichier avant de quitter ou de recharger cette page.</p></div>`:""}
+    ${takesPanel()}
   </section>`;
 }
 function timeRun() {
@@ -904,6 +918,10 @@ const mp3Rates=[32000,44100,48000];
 
 async function record() {
   if (studio.busy || recorder) return;
+  if (takes.length>=MAX_TAKES || takesBytes()>=MAX_TAKES_BYTES) {
+    notice(`${takes.length} prises sont déjà gardées en mémoire (${megabytes(takesBytes())}). Télécharge-les puis supprime celles dont tu n’as plus besoin avant d’en enregistrer une nouvelle.`,true);
+    return;
+  }
   studio.busy=true;
   render();
   try {
@@ -925,16 +943,17 @@ async function record() {
     };
     take.onstop=()=>{
       recorder=undefined;
+      const seconds=studio.startedAt?Math.round((Date.now()-studio.startedAt)/1000):0;
       studio.startedAt=0;
       if (chunks.length) {
         const type=take.mimeType || chunks[0].type || "audio/webm";
         const extension=type.includes("mpeg")?"mp3":type.includes("ogg")?"ogg":type.includes("mp4")?"m4a":"webm";
-        if (recordingUrl) URL.revokeObjectURL(recordingUrl);
-        recordingUrl=URL.createObjectURL(new Blob(chunks,{type}));
-        recordingName=`${title}-${stamp()}.${extension}`;
+        const blob=new Blob(chunks,{type});
+        takeCount++;
+        takes.push({id:uid(),number:takeCount,url:URL.createObjectURL(blob),name:`${title}-prise${takeCount}-${stamp()}.${extension}`,size:blob.size,seconds,saved:false});
       }
       disconnectAudio();
-      notice(failed?"La prise a été interrompue. Vérifie le fichier avant de l’utiliser.":chunks.length?"Prise terminée. Tu peux la réécouter et la télécharger.":"Aucun fichier audio n’a été produit.",failed || !chunks.length);
+      notice(failed?"La prise a été interrompue. Vérifie le fichier avant de l’utiliser.":chunks.length?`Prise ${takeCount} terminée. Elle s’ajoute aux précédentes : tu peux la réécouter et la télécharger.`:"Aucun fichier audio n’a été produit.",failed || !chunks.length);
       render();
     };
     if (asMp3) take.start(); else take.start(1000);
@@ -1303,7 +1322,27 @@ const actions = {
   starter:()=>loadStarter(true),
   tab:({tab})=>{ location.hash = tab==="seances" ? "formation" : tab; },
   record, connectAudio,
-  stopRecord:()=>{ if (recorder?.state==="recording") recorder.stop(); }
+  stopRecord:()=>{ if (recorder?.state==="recording") recorder.stop(); },
+  deleteTake:({id})=>{
+    const index=takes.findIndex(take=>take.id===id);
+    if (index<0) return;
+    const take=takes[index];
+    if (!take.saved && !confirm(`La prise ${take.number} n’a pas été téléchargée. La supprimer définitivement ?`)) return;
+    URL.revokeObjectURL(take.url);
+    takes.splice(index,1);
+    notice(`Prise ${take.number} supprimée.`);
+    render();
+  },
+  downloadAll:()=>{
+    const pending=takes.filter(take=>!take.saved);
+    (pending.length?pending:takes).forEach((take,index)=>setTimeout(()=>{
+      const link=document.createElement("a");
+      link.href=take.url; link.download=take.name; link.click();
+      take.saved=true;
+      if (index===(pending.length?pending:takes).length-1) setTimeout(render,100);
+    },index*400));
+    notice("Téléchargement des prises lancé. Le navigateur peut demander d’autoriser plusieurs téléchargements.");
+  }
 };
 function reorderCue(from,boundary,focusDirection=0) {
   const item=episode();
@@ -1454,8 +1493,13 @@ window.addEventListener("hashchange",()=>{
   render();
   if (location.hash!=="#main") $("#main").focus({preventScroll:true});
 });
+document.addEventListener("click",(event)=>{
+  const link=event.target.closest("a[data-take-download]");
+  const take=link && takes.find(item=>item.id===link.dataset.takeDownload);
+  if (take && !take.saved) { take.saved=true; setTimeout(render,100); }
+});
 window.addEventListener("beforeunload",(event)=>{
-  if (recorder || studio.onair) {event.preventDefault();event.returnValue="";}
+  if (recorder || studio.onair || takes.some(take=>!take.saved)) {event.preventDefault();event.returnValue="";}
 });
 function rescueKeys() {
   const keys = [];

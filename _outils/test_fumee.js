@@ -135,6 +135,19 @@ const submitDialog = (app) => {
   await goto(app, "accueil");
   ok(app.document.querySelector(".mini-pads") && app.document.querySelector(".bank-nav.compact"), "le tableau de bord montre le cartouchier courant");
 
+  // Prises : plusieurs prises coexistent, suppression, limite
+  app.window.eval(`takes.push({id:"a",number:1,url:"blob:a",name:"Essai-prise1.mp3",size:1500000,seconds:75,saved:true},{id:"b",number:2,url:"blob:b",name:"Essai-prise2.mp3",size:900000,seconds:40,saved:false});takeCount=2;`);
+  await goto(app, "regie");
+  app.window.eval("render()");
+  ok(app.document.querySelectorAll(".take").length === 2 && app.document.querySelectorAll(".take a[download]").length === 2, "deux prises listées, chacune téléchargeable");
+  ok(/à télécharger/.test(app.document.querySelector(".takes").textContent) && /téléchargée/.test(app.document.querySelector(".takes").textContent), "état téléchargée / à télécharger");
+  app.document.querySelector('[data-action="deleteTake"][data-id="a"]').click();
+  ok(app.document.querySelectorAll(".take").length === 1, "supprimer une prise garde l'autre");
+  app.window.eval(`for (let i=0;i<MAX_TAKES;i++) takes.push({id:"x"+i,number:10+i,url:"blob:x",name:"x.mp3",size:1,seconds:1,saved:true}); record()`);
+  await new Promise((r) => setTimeout(r, 30));
+  ok(/déjà gardées en mémoire/.test(app.document.querySelector("#notice").textContent), "limite de prises : refus explicite, rien n'est écrasé");
+  app.window.eval("takes.length=0;takeCount=0;render()");
+
   // 5. Sauvegarde datée et compatibilité avec la version complète
   app.document.querySelector("#backup").onclick();
   await new Promise((r) => setTimeout(r, 50));

@@ -31,6 +31,10 @@ L'encodeur MP3 (lamejs, portage de LAME) est sous **licence LGPL 3.0**, seule ex
 - **Antenne (ON AIR).** Le bouton **Passer à l'antenne** (Studio ou prompteur) allume un voyant rouge ON AIR dans la barre, visible sur toutes les pages, et verrouille la configuration et l'entrée audio du studio. L'entrée reste ouverte si on change de page, et le navigateur demande confirmation avant de fermer l'onglet. Ce mode est un voyant de régie : l'application **ne diffuse pas** vers l'extérieur (pas de direct, voir limites).
 
 
+## Cartouchiers
+
+Cinq cartouchiers défilent avec les flèches et les points (studio, tableau de bord, page Cartouchier ; le choix est conservé) : « Mes jingles », les huit boutons que tu règles, et quatre cartouchiers préchargés de huit sons chacun (Quiz et jeux, Transitions, Réactions et ambiances, Fêtes). Les préchargés ne se modifient pas, mais « Copier dans Mes jingles » range un son dans le premier bouton libre. Ces 32 sons sont des sons de synthèse créés pour le projet par `_outils/generer_sons.py` (licence MIT, aucun droit tiers) et se lisent depuis l'adresse en ligne. Les repères F1 à F8 du prompteur désignent toujours « Mes jingles ».
+
 ## Prompteur
 
 Dans le Studio, **Prompteur plein écran** affiche tout le conducteur en grand, avec une ligne de lecture, le passage en cours éclairé, un compte à rebours et des repères de jingles (F1 à F8, cliquables en mode « Micro et jingles du navigateur »). Réglages : vitesse (ou vitesse calée sur la durée prévue), taille du texte, miroir pour une vitre. Raccourcis : espace (lecture ou pause), flèches gauche et droite (passage précédent ou suivant), M (miroir), Échap (fermer).

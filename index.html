@@ -151,7 +151,10 @@ dialog::backdrop{background:var(--shade);backdrop-filter:blur(3px)}
 .studio-pad strong{font-family:var(--f-display);font-size:1.35rem;line-height:1}
 .studio-pad:hover{background:linear-gradient(170deg,color-mix(in srgb,var(--pad) 62%,var(--panel)) 0%,color-mix(in srgb,var(--pad) 32%,var(--panel)) 100%)}
 .studio-pad:disabled{box-shadow:none;opacity:.5}
-.studio-levels{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.studio-levels>*{grid-column:1/-1}.studio-levels>.field{grid-column:auto}
+.studio-levels{display:grid;gap:16px}
+.meter-row{display:grid;grid-template-columns:10rem minmax(0,1fr) 12rem;gap:6px 18px;align-items:center}
+.meter-row>div:first-child{display:grid}.meter-row .vu{height:22px}.meter-row .field{margin:0}
+@media(max-width:760px){.meter-row{grid-template-columns:1fr}}
 button.rec{background:var(--tally);border-color:var(--tally);color:#fff}button.rec:hover{background:#ff7070;border-color:#ff7070}
 button.rec::before{content:"";display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#fff;margin-right:.55em}
 .prompter{font-size:clamp(1.35rem,3.2vw,2.3rem);line-height:1.45}
@@ -894,8 +897,15 @@ const uid = () => globalThis.crypto?.randomUUID?.() || Math.random().toString(36
 const fresh = () => ({version:1, starter:false, active:"", episodes:[], progress:[], studio:[], pads:Array.from({length:8}, () => ({label:"", source:"", license:""}))});
 let data = fresh();
 let audio, audioSlot, studioSoundNode, recorder, recordingUrl, recordingName;
-const studio = {mode:"classroom",device:"",devices:[],inputLevel:100,jingleLevel:65,graph:null,busy:false,startedAt:0,onair:false,format:"mp3"};
+const studio = {mode:"classroom",device:"",devices:[],inputLevel:100,jingleLevel:65,graph:null,busy:false,startedAt:0,onair:false,format:"mp3",monitor:"jingles",monitorLevel:80,sink:"",outputs:[],shown:{}};
 try { if (localStorage.getItem(`${key}-format`)==="webm") studio.format="webm"; } catch { /* format par défaut */ }
+try {
+  const saved=JSON.parse(localStorage.getItem(`${key}-ecoute`) || "{}");
+  if (["off","jingles","mix"].includes(saved.monitor)) studio.monitor=saved.monitor;
+  if (Number.isFinite(saved.monitorLevel)) studio.monitorLevel=Math.min(100,Math.max(0,saved.monitorLevel));
+  if (typeof saved.sink==="string") studio.sink=saved.sink;
+} catch { /* réglages d'écoute par défaut */ }
+const saveMonitor = () => { try { localStorage.setItem(`${key}-ecoute`,JSON.stringify({monitor:studio.monitor,monitorLevel:studio.monitorLevel,sink:studio.sink})); } catch { /* non conservé */ } };
 let run = {id:"", index:0, since:0, elapsed:0, mode:"Régie"};
 let libraryDb;
 const starterSounds = [
@@ -1241,17 +1251,25 @@ function studioPanel() {
     <label class="field">Format de la prise<select id="studio-format" ${frozen?"disabled":""}>
       <option value="mp3" ${studio.format==="mp3"?"selected":""}>MP3 192 kbit/s (universel)</option><option value="webm" ${studio.format==="webm"?"selected":""}>WebM Opus 128 kbit/s (plus léger)</option>
     </select></label></div>
-    <p class="meta">${consoleMode?"Utilise les micros et les boutons de la console. Écoute le retour sur son casque.":"Écoute les jingles au casque. Les jingles et le micro sont enregistrés ensemble. Le micro ne revient pas dans le casque du navigateur."}</p>
+    <p class="meta">${consoleMode?"Utilise les micros et les boutons de la console. Le retour reste sur le casque de la console ; l’écoute plus bas est facultative.":"Les jingles et le micro sont enregistrés ensemble. L’ingénieur du son choisit ce qu’il entend dans son casque, plus bas."}</p>
     <div class="actions">${button(studio.graph?"Déconnecter l’entrée":"Activer l’entrée et tester","connectAudio",locked?"disabled":"")}
       ${button("Enregistrer","record",locked?"disabled":"","primary rec")}
       ${button("Arrêter la prise","stopRecord",recorder?.state==="recording"?"":"disabled")}
       ${button(studio.onair?"Quitter l’antenne":"Passer à l’antenne","onair",`aria-pressed="${studio.onair}"`,studio.onair?"onair-off":"onair-on")}</div>
     ${studio.onair?`<p class="onair-sign" role="status"><span>ON AIR</span> Le micro est ouvert : tout ce qui est dit est entendu. Règle les entrées avant, pas pendant.</p>`:""}
-    <div class="studio-levels section"><p class="meta" id="mix-label">Niveau du mix</p><div class="vu" aria-hidden="true"></div><div class="vu-scale" aria-hidden="true"><span>−40</span><span>−20</span><span>0 dB</span></div>
-      <span class="meta" id="mix-status">${studio.graph?"Entrée active":"Entrée inactive"}</span>
-      <label class="field">Niveau de l’entrée<input id="studio-input-level" type="range" min="0" max="100" value="${studio.inputLevel}"></label>
-      ${consoleMode?"":`<label class="field">Niveau des jingles<input id="studio-jingle-level" type="range" min="0" max="100" value="${studio.jingleLevel}"></label>`}
+    <div class="studio-levels section">
+      <div class="meter-row"><div><strong>${consoleMode?"Mix de la console":"Entrée micro"}</strong><span class="meta">${consoleMode?"reçu en USB":"après le réglage"}</span></div><div class="vu" data-src="input" aria-hidden="true"></div>
+        <label class="field">Niveau de l’entrée<input id="studio-input-level" type="range" min="0" max="100" value="${studio.inputLevel}"></label></div>
+      ${consoleMode?"":`<div class="meter-row"><div><strong>Jingles</strong><span class="meta">boutons F1 à F8</span></div><div class="vu" data-src="jingles" aria-hidden="true"></div>
+        <label class="field">Niveau des jingles<input id="studio-jingle-level" type="range" min="0" max="100" value="${studio.jingleLevel}"></label></div>`}
+      <div class="meter-row"><div><strong>Mix enregistré</strong><span class="meta" id="mix-status">${studio.graph?"Entrée active":"Entrée inactive"}</span></div><div><div class="vu" data-src="mix" aria-hidden="true"></div><div class="vu-scale" aria-hidden="true"><span>−40</span><span>−20</span><span>0 dB</span></div></div><span></span></div>
     </div>
+    <div class="section"><h3>Écoute de l’ingénieur du son</h3>
+      <div class="grid"><label class="field">Dans le casque
+        <select id="studio-monitor"><option value="off" ${studio.monitor==="off"?"selected":""}>Rien</option>${consoleMode?"":`<option value="jingles" ${studio.monitor==="jingles"?"selected":""}>Jingles seulement</option>`}<option value="mix" ${studio.monitor==="mix"?"selected":""}>Mix complet</option></select></label>
+      <label class="field">Volume du casque<input id="studio-monitor-level" type="range" min="0" max="100" value="${studio.monitorLevel}"></label>
+      ${typeof Audio!=="undefined" && "setSinkId" in Audio.prototype?`<label class="field">Sortie d’écoute<select id="studio-sink"><option value="">Sortie par défaut du poste</option>${studio.outputs.map((device,index)=>`<option value="${e(device.deviceId)}" ${device.deviceId===studio.sink?"selected":""}>${e(device.label || `Sortie audio ${index+1}`)}</option>`).join("")}</select></label>`:""}</div>
+      <p class="meta">Cette écoute n’est jamais enregistrée. Avec « Mix complet », branche un casque : le micro passerait sinon dans les haut-parleurs et créerait un larsen. L’écoute passe par le navigateur et peut avoir un léger retard.</p></div>
     ${consoleMode?"":`<div class="row between section"><h3>Jingles F1 à F8</h3>${link("Affecter les jingles","sons")}</div>${padButtons("studio-pads")}`}
     ${recordingUrl?`<div class="section"><h3>Dernière prise</h3><div class="row"><audio controls preload="metadata" src="${e(recordingUrl)}"></audio><a class="button" download="${e(recordingName)}" href="${e(recordingUrl)}">Télécharger la prise</a></div><p class="meta">Télécharge le fichier avant de quitter ou de recharger cette page.</p></div>`:""}
   </section>`;
@@ -1550,10 +1568,24 @@ async function play(slot) {
 function disconnectAudio() {
   if (!studio.graph) return;
   stopSound();
-  const {stream,context}=studio.graph;
+  const {stream,context,monitorEl}=studio.graph;
   studio.graph=null;
+  if (monitorEl) { monitorEl.pause(); monitorEl.srcObject=null; }
   stream.getTracks().forEach(track=>track.stop());
   context.close().catch(()=>{});
+}
+
+async function applyMonitor() {
+  const graph=studio.graph;
+  if (!graph) return;
+  const mode=studio.mode==="console" && studio.monitor==="jingles" ? "off" : studio.monitor;
+  graph.monitorJingles.gain.value=mode==="jingles" ? 1 : 0;
+  graph.monitorMix.gain.value=mode==="mix" ? 1 : 0;
+  graph.monitorVolume.gain.value=studio.monitorLevel/100;
+  if (typeof graph.monitorEl.setSinkId==="function") {
+    try { await graph.monitorEl.setSinkId(studio.sink || ""); }
+    catch { studio.sink=""; saveMonitor(); notice("Sortie d’écoute introuvable : la sortie par défaut du poste est utilisée.",true); }
+  }
 }
 
 async function openAudio() {
@@ -1575,13 +1607,24 @@ async function openAudio() {
     const output=context.createMediaStreamDestination();
     input.gain.value=studio.inputLevel/100;
     jingles.gain.value=studio.jingleLevel/100;
+    const inputMeter=context.createAnalyser();
+    const jingleMeter=context.createAnalyser();
+    const monitorJingles=context.createGain();
+    const monitorMix=context.createGain();
+    const monitorVolume=context.createGain();
+    const monitorOut=context.createMediaStreamDestination();
     entry.connect(input).connect(analyser);
-    if (studio.mode==="classroom") {
-      jingles.connect(analyser);
-      jingles.connect(context.destination);
-    }
+    input.connect(inputMeter);
+    jingles.connect(jingleMeter);
+    if (studio.mode==="classroom") jingles.connect(analyser);
     analyser.connect(output);
-    studio.graph={stream,context,input,jingles,analyser,output,samples:new Float32Array(analyser.fftSize)};
+    /* Écoute de l'ingé son : un circuit à part, qui n'est jamais enregistré. */
+    jingles.connect(monitorJingles).connect(monitorVolume);
+    analyser.connect(monitorMix).connect(monitorVolume);
+    monitorVolume.connect(monitorOut);
+    const monitorEl=new Audio();
+    monitorEl.srcObject=monitorOut.stream;
+    studio.graph={stream,context,input,jingles,analyser,output,inputMeter,jingleMeter,monitorJingles,monitorMix,monitorVolume,monitorEl};
     stream.getAudioTracks().forEach(track=>track.addEventListener("ended",()=>{
       if (studio.graph?.stream!==stream) return;
       if (recorder?.state==="recording") recorder.stop();
@@ -1590,8 +1633,12 @@ async function openAudio() {
       render();
     }));
     try {
-      studio.devices=(await navigator.mediaDevices.enumerateDevices()).filter(device=>device.kind==="audioinput" && device.deviceId && device.deviceId!=="default");
+      const all=await navigator.mediaDevices.enumerateDevices();
+      studio.devices=all.filter(device=>device.kind==="audioinput" && device.deviceId && device.deviceId!=="default");
+      studio.outputs=all.filter(device=>device.kind==="audiooutput" && device.deviceId && device.deviceId!=="default");
     } catch { /* The selected input can still be recorded. */ }
+    monitorEl.play().catch(()=>{});
+    await applyMonitor();
   } catch (error) {
     stream?.getTracks().forEach(track=>track.stop());
     context.close().catch(()=>{});
@@ -1722,20 +1769,30 @@ function updateBar() {
   if (clock.textContent!==text) {clock.textContent=text;clock.dataset.ghost=text.replace(/\d/g,"8");}
   clock.title=recorder?"Durée de la prise":"Durée prévue du conducteur";
 }
+const peakOf=(analyser)=>{
+  if (!analyser._samples) analyser._samples=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(analyser._samples);
+  let peak=0;
+  for (const sample of analyser._samples) peak=Math.max(peak,Math.abs(sample));
+  return peak;
+};
+const peakLevel=(peak)=>peak>0?Math.min(1,Math.max(0,1+20*Math.log10(peak)/40)):0;
 function updateStudioMeter() {
   updateBar();
   const clock=$("#take-clock");
   if (clock && recorder) clock.textContent=`Enregistrement · ${duration(Math.floor((Date.now()-studio.startedAt)/1000))}`;
-  const vus=document.querySelectorAll(".vu");
-  if (!studio.graph) { studio.shown=0; vus.forEach(vu=>vu.style.setProperty("--level","0")); return; }
-  const {analyser,samples}=studio.graph;
-  analyser.getFloatTimeDomainData(samples);
-  let peak=0;
-  for (const sample of samples) peak=Math.max(peak,Math.abs(sample));
-  const level=peak>0?Math.min(1,Math.max(0,1+20*Math.log10(peak)/40)):0;
-  studio.shown=Math.max(level,(studio.shown||0)*0.9);
-  vus.forEach(vu=>vu.style.setProperty("--level",studio.shown.toFixed(3)));
-  const text=peak>=.98?"Crête élevée · baisse le niveau":peak>.015?"Signal présent":"Signal faible";
+  const graph=studio.graph;
+  const sources={input:graph?.inputMeter,jingles:graph?.jingleMeter,mix:graph?.analyser};
+  let mixPeak=0;
+  for (const [name,analyser] of Object.entries(sources)) {
+    const peak=analyser?peakOf(analyser):0;
+    if (name==="mix") mixPeak=peak;
+    const level=peakLevel(peak);
+    studio.shown[name]=analyser?Math.max(level,(studio.shown[name]||0)*0.9):0;
+    document.querySelectorAll(name==="mix"?'.vu:not([data-src]),.vu[data-src="mix"]':`.vu[data-src="${name}"]`).forEach(vu=>vu.style.setProperty("--level",studio.shown[name].toFixed(3)));
+  }
+  if (!graph) return;
+  const text=mixPeak>=.98?"Crête élevée · baisse le niveau":mixPeak>.015?"Signal présent":"Signal faible";
   const status=$("#mix-status");
   if (status) status.textContent=text;
   const board=$("#board-vu-status");
@@ -2098,6 +2155,9 @@ document.addEventListener("change",({target})=>{
     studio.format=target.value==="webm"?"webm":"mp3";
     try { localStorage.setItem(`${key}-format`,studio.format); } catch { /* choix non conservé */ }
   }
+  if (target.id==="studio-monitor") { studio.monitor=["off","jingles","mix"].includes(target.value)?target.value:"off"; saveMonitor(); applyMonitor(); }
+  if (target.id==="studio-monitor-level") { studio.monitorLevel=Math.min(100,Math.max(0,+target.value)); saveMonitor(); applyMonitor(); }
+  if (target.id==="studio-sink") { studio.sink=target.value; saveMonitor(); applyMonitor(); }
   if (target.id==="run-mode") {run.mode=target.value;render();}
   if (target.id==="fiche-category") {
     view.querySelectorAll(".fiche-group").forEach(group=>{

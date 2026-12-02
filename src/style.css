@@ -140,7 +140,10 @@ dialog::backdrop{background:var(--shade);backdrop-filter:blur(3px)}
 .studio-pad strong{font-family:var(--f-display);font-size:1.35rem;line-height:1}
 .studio-pad:hover{background:linear-gradient(170deg,color-mix(in srgb,var(--pad) 62%,var(--panel)) 0%,color-mix(in srgb,var(--pad) 32%,var(--panel)) 100%)}
 .studio-pad:disabled{box-shadow:none;opacity:.5}
-.studio-levels{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.studio-levels>*{grid-column:1/-1}.studio-levels>.field{grid-column:auto}
+.studio-levels{display:grid;gap:16px}
+.meter-row{display:grid;grid-template-columns:10rem minmax(0,1fr) 12rem;gap:6px 18px;align-items:center}
+.meter-row>div:first-child{display:grid}.meter-row .vu{height:22px}.meter-row .field{margin:0}
+@media(max-width:760px){.meter-row{grid-template-columns:1fr}}
 button.rec{background:var(--tally);border-color:var(--tally);color:#fff}button.rec:hover{background:#ff7070;border-color:#ff7070}
 button.rec::before{content:"";display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#fff;margin-right:.55em}
 .prompter{font-size:clamp(1.35rem,3.2vw,2.3rem);line-height:1.45}

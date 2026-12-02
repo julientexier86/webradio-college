@@ -26,7 +26,8 @@ L'encodeur MP3 (lamejs, portage de LAME) est sous **licence LGPL 3.0**, seule ex
 
 ## Vumètres et antenne
 
-- **Vumètres.** Le niveau du mix (micro et jingles) s'affiche sur le tableau de bord, dans le Studio et dans la barre de l'application : segments verts, ambre puis rouge de −40 à 0 dB, attaque immédiate et retombée lente pour rester lisible. Le message « Crête élevée · baisse le niveau » apparaît près de 0 dB.
+- **Trois vumètres dans le Studio.** Le niveau de l'**entrée** (micro, après le réglage de niveau), celui des **jingles** et celui du **mix enregistré**, chacun avec son propre réglage. Le tableau de bord et la barre de l'application montrent le mix. En mode console, le premier vumètre montre le mix reçu en USB et celui des jingles disparaît. Chaque vumètre affiche des segments verts, ambre puis rouge de −40 à 0 dB, attaque immédiate et retombée lente pour rester lisible. Le message « Crête élevée · baisse le niveau » apparaît près de 0 dB.
+- **Écoute de l'ingénieur du son.** Un circuit à part, jamais enregistré, envoie le son dans le casque du poste : **Rien**, **Jingles seulement** (réglage de départ) ou **Mix complet** (micro et jingles), avec son volume et, quand le navigateur le permet (Chrome, Edge), le choix de la **sortie** (casque USB, Bluetooth, haut-parleurs). Avec « Mix complet », porter un casque : le micro passerait sinon dans les haut-parleurs (larsen). L'écoute passe par le navigateur et peut avoir un léger retard.
 - **Antenne (ON AIR).** Le bouton **Passer à l'antenne** (Studio ou prompteur) allume un voyant rouge ON AIR dans la barre, visible sur toutes les pages, et verrouille la configuration et l'entrée audio du studio. L'entrée reste ouverte si on change de page, et le navigateur demande confirmation avant de fermer l'onglet. Ce mode est un voyant de régie : l'application **ne diffuse pas** vers l'extérieur (pas de direct, voir limites).
 
 
@@ -57,6 +58,6 @@ Si le navigateur signale des données illisibles, ne rien enregistrer d'autre : 
 - Micro, console RØDECaster et lecture des sons non testés : l'essai matériel reste à faire 
 - Format de la prise : MP3 par défaut (essai : fichier MP3 192 kbit/s, 44,1 kHz, stéréo, relu sans erreur par ffmpeg) ; WebM, Ogg ou M4A en secours selon le navigateur ; ouverture dans Tenacity à vérifier.
 - Une prise très longue reste en mémoire du navigateur jusqu'au téléchargement : télécharger après chaque séance.
-- Micro simulé de Chrome : vumètres, enregistrement, jingles et antenne vérifiés ; micro réel et console RØDECaster non essayés.
+- Micro simulé de Chrome : vumètres, circuit d'écoute (Rien, Jingles, Mix), enregistrement, jingles et antenne vérifiés ; micro réel et console RØDECaster non essayés.
 - Firefox et Safari non essayés.
 - Pas de comptes, pas de partage entre postes. Pas de diffusion en direct : le voyant ON AIR ne signale que l'état du studio.

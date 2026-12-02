@@ -157,6 +157,8 @@ const submitDialog = (app) => {
   app2.document.querySelector('[data-action="onair"]').click();
   ok(app2.document.querySelector("#bar").dataset.state !== "onair" && app2.document.querySelector("#bar-onair").hidden, "antenne : retour à l'état prêt");
   ok(app2.document.querySelector("#studio-format")?.value === "mp3" && /MP3 192/.test(app2.document.querySelector("#studio-format").textContent) && typeof app2.window.eval("typeof lamejs") === "string" && app2.window.eval("typeof lamejs.Mp3Encoder") === "function", "prise : format MP3 192 kbit/s proposé par défaut, encodeur intégré");
+  ok(app2.document.querySelectorAll('.studio-levels .vu[data-src]').length === 3 && ["input","jingles","mix"].every(n=>app2.document.querySelector(`.vu[data-src="${n}"]`)), "studio : trois vumètres (entrée, jingles, mix)");
+  ok(!!app2.document.querySelector("#studio-monitor") && !!app2.document.querySelector("#studio-monitor-level") && app2.document.querySelector("#studio-monitor").value === "jingles", "studio : écoute de l'ingénieur du son (casque) réglable");
   app2.window.eval("editPad(0)");
   const boite = app2.document.querySelector("dialog");
   ok(!boite.querySelector('select[name="source"]'), "aucun choix de son fourni dans la fenêtre du bouton");

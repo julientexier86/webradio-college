@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Webradio scolaire</title>
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="layout">
+<aside>
+  <a class="brand" href="#accueil"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 14v-4M8 18V6M12 21V3M16 17V7M20 14v-4"/></svg></span><span>Webradio<small id="brand-place"></small></span></a>
+  <nav id="nav" aria-label="Navigation principale"></nav>
+  <div class="storage"><strong>Données de ce navigateur</strong><button id="backup">Sauvegarder le studio</button><label class="file-button">Restaurer une sauvegarde<input type="file" id="restore" accept=".json,application/json"></label><button id="rescue" hidden>Récupérer les données illisibles</button><button id="settings">Réglages</button><button id="theme">Passer au thème clair</button><small id="app-version" class="version"></small></div>
+</aside>
+<main id="main" tabindex="-1">
+  <div id="bar" data-state="ready"><span class="lamp" aria-hidden="true"></span><div class="bar-text"><strong id="bar-state">Prêt</strong><span id="bar-title"></span></div><span class="onair-badge" id="bar-onair" hidden>ON AIR</span><span class="lcd" id="bar-clock" data-ghost="88:88">00:00</span></div>
+  <p id="notice" role="status" hidden></p>
+  <div id="view"></div>
+</main>
+</div>
+<dialog id="dialog"></dialog>
+<dialog id="prompter" aria-label="Prompteur"></dialog>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>

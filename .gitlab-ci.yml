@@ -1,0 +1,13 @@
+# Publication de la page unique sur GitLab Pages (modèle standard).
+# À adapter d'après la documentation de la Forge : image, étiquettes des exécuteurs.
+pages:
+  stage: deploy
+  script:
+    - mkdir -p public
+    - cp index.html public/index.html
+    - cp -r sons public/sons
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

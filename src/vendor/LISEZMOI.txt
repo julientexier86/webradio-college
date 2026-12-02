@@ -1,0 +1,9 @@
+Encodeur MP3 intégré à la page : lamejs 1.2.1 (portage JavaScript de LAME), fichier `lame.min.js`.
+Source : https://www.npmjs.com/package/lamejs  (dépôt : https://github.com/zhuker/lamejs)
+Licence : GNU LGPL 3.0, texte dans `LGPL-3.0.txt`.
+
+Ce composant n'est PAS sous licence MIT, contrairement au reste du projet. La licence LGPL permet de l'utiliser dans
+une application sous une autre licence, à condition de pouvoir le remplacer : `lame.min.js` reste un fichier séparé
+dans `src/vendor/` et `python3 _outils/build.py` l'insère dans la page. Pour utiliser une autre version ou une
+version modifiée, remplacer ce fichier puis relancer la construction. Sans ce fichier, l'application enregistre en
+WebM/Opus.

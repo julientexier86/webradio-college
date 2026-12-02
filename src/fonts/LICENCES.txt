@@ -1,0 +1,5 @@
+Polices intégrées à la page (sous-ensemble latin), toutes sous SIL Open Font License 1.1 :
+- Barlow Condensed (Jeremy Tribby) : https://github.com/jpt/barlow
+- IBM Plex Sans (IBM) : https://github.com/IBM/plex
+- DSEG7 (keshikan) : https://github.com/keshikan/DSEG
+Texte de la licence : https://openfontlicense.org/open-font-license-official-text/

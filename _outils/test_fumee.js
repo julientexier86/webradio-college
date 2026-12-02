@@ -119,6 +119,22 @@ const submitDialog = (app) => {
   app.document.querySelector("#sky").onclick();
   ok(app.document.querySelector("#sky").getAttribute("aria-pressed") === "true", "ciel réactivable");
 
+  // Cartouchiers préchargés : défilement, persistance, banques non modifiables
+  await goto(app, "sons");
+  const titre = () => app.document.querySelector(".bank-title strong").textContent;
+  ok(titre() === "Mes jingles" && app.document.querySelectorAll(".bank-dot").length === 5, "cinq cartouchiers, le premier est « Mes jingles »");
+  app.document.querySelector('[data-action="bank"][data-dir="1"]').click();
+  ok(titre() === "Quiz et jeux" && app.window.localStorage.getItem(KEY + "-banque") === "1", "› passe au cartouchier suivant et le conserve");
+  ok(app.document.querySelectorAll(".pad .cap").length === 8 && !app.document.querySelector('[data-action="editPad"]') && app.document.querySelectorAll('[data-action="copyPreset"]').length === 8, "banque préchargée : huit sons, copiable, non modifiable");
+  ok([...app.document.querySelectorAll(".pad h3")].map((n) => n.textContent).join("|").includes("Bonne réponse"), "libellés des sons de la banque");
+  app.document.querySelector('[data-action="bank"][data-dir="-1"]').click();
+  app.document.querySelector('[data-action="bank"][data-dir="-1"]').click();
+  ok(titre() === "Fêtes", "‹ depuis le premier cartouchier revient au dernier");
+  app.document.querySelector('.bank-dot[data-to="0"]').click();
+  ok(titre() === "Mes jingles" && app.document.querySelector('[data-action="editPad"]'), "les points ramènent à « Mes jingles »");
+  await goto(app, "accueil");
+  ok(app.document.querySelector(".mini-pads") && app.document.querySelector(".bank-nav.compact"), "le tableau de bord montre le cartouchier courant");
+
   // 5. Sauvegarde datée et compatibilité avec la version complète
   app.document.querySelector("#backup").onclick();
   await new Promise((r) => setTimeout(r, 50));

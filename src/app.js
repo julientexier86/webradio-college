@@ -44,6 +44,41 @@ const starterSounds = [
 ];
 const starterLicense = "Son de départ fourni avec le dossier de formation. Crédit déduit du nom du fichier ; licence et conditions à vérifier avant toute diffusion publique.";
 let starterBusy = false;
+const presetLicense = "Son de synthèse créé pour ce projet, licence MIT.";
+const bankKey = `${key}-banque`;
+let bank = 0, bankAnim = 0;
+try { const saved = Number(localStorage.getItem(bankKey)); if (Number.isInteger(saved) && saved>=0 && saved<=presetBanks.length) bank = saved; } catch { /* première banque */ }
+const bankCount = () => presetBanks.length+1;
+const bankName = (index=bank) => index===0 ? "Mes jingles" : presetBanks[index-1].name;
+const bankPads = (index=bank) => index===0 ? data.pads : presetBanks[index-1].pads.map(([preset,label])=>({label,source:"",preset,license:presetLicense}));
+const hasSound = (pad) => Boolean(pad.source || pad.custom || pad.preset);
+const presetBlobs = new Map();
+async function presetBlob(path) {
+  if (presetBlobs.has(path)) return presetBlobs.get(path);
+  if (typeof fetch!=="function" || location.protocol==="file:") throw Error("Les sons préchargés se lisent depuis l’adresse en ligne de l’application (pas depuis un fichier local).");
+  const response = await fetch(path);
+  if (!response.ok) throw Error("fichier de la banque absent");
+  const blob = await response.blob();
+  presetBlobs.set(path,blob);
+  return blob;
+}
+function setBank(index) {
+  const count = bankCount();
+  const next = ((index%count)+count)%count;
+  bankAnim = next>bank || (bank===count-1 && next===0) ? 1 : -1;
+  bank = next;
+  try { localStorage.setItem(bankKey,String(bank)); } catch { /* choix non conservé */ }
+  render();
+  bankAnim = 0;
+}
+function bankNav(cls="") {
+  const count = bankCount();
+  return `<div class="bank-nav no-print ${cls}" role="group" aria-label="Choix du cartouchier">
+    ${button("‹","bank",'data-dir="-1" aria-label="Cartouchier précédent"',"bank-arrow")}
+    <div class="bank-title"><strong>${e(bankName())}</strong><span class="meta">Cartouchier ${bank+1} sur ${count}</span>
+      <span class="bank-dots">${Array.from({length:count},(_,index)=>button("","bankTo",`data-to="${index}" aria-label="${e(bankName(index))}" ${index===bank?'aria-current="true"':""}`,"bank-dot")).join("")}</span></div>
+    ${button("›","bank",'data-dir="1" aria-label="Cartouchier suivant"',"bank-arrow")}</div>`;
+}
 
 const stamp = () => {
   const now = new Date();
@@ -134,9 +169,9 @@ const toneOf = (cue) => ["Générique","Jingle"].includes(cue.type)?"sound":cue.
 const lcd = (text) => `<span class="lcd" data-ghost="${e(String(text).replace(/\d/g,"8"))}">${e(text)}</span>`;
 const segments = (done,count) => `<div class="meter-seg" role="img" aria-label="${done} sur ${count}">${Array.from({length:count},(_,index)=>`<i class="${index<done?"on":""}"></i>`).join("")}</div>`;
 function padButtons(cls) {
-  return `<div class="${cls}">${data.pads.map((pad,i)=>{
+  return `<div class="${cls}${bankAnim?` bank-in-${bankAnim>0?"r":"l"}`:""}">${bankPads().map((pad,i)=>{
     const label=pad.label || jingleFiles.find(file=>file.path===pad.source)?.name || pad.filename || "Libre";
-    return button(`<strong>F${i+1}</strong> <span>${e(label)}</span>`,"play",`data-slot="${i}" style="--pad:${colors[i]}" ${pad.source||pad.custom?"":"disabled"}`,"studio-pad");
+    return button(`<strong>F${i+1}</strong> <span>${e(label)}</span>`,"play",`data-slot="${i}" style="--pad:${colors[i]}" ${hasSound(pad)?"":"disabled"}`,"studio-pad");
   }).join("")}</div>`;
 }
 function programme(item) {
@@ -146,7 +181,7 @@ function programme(item) {
 }
 function home() {
   const item = episode();
-  const assigned = data.pads.filter(pad=>pad.source||pad.custom).length;
+  const assigned = data.pads.filter(hasSound).length;
   const main = item
     ? `<h1>${e(item.title)}</h1><p class="lead">${[item.group,item.date,item.stage,item.mode].filter(Boolean).map(e).join(" · ") || "Émission en préparation"}</p>${programme(item)}
        <div class="actions">${link("Ouvrir le studio","regie","button primary")}${link("Préparer l’émission","emissions")}</div>`
@@ -156,7 +191,7 @@ function home() {
   <div class="board-side">${lcd(item?duration(total(item)):"00:00")}<p class="meta">${item?"Durée prévue du conducteur":"Aucune émission en préparation"}</p>
   <div><div class="vu" aria-hidden="true"></div><div class="vu-scale" aria-hidden="true"><span>−40</span><span>−20</span><span>0 dB</span></div></div>
   <p class="meta" id="board-vu-status">${studio.graph?"Entrée active":"Entrée inactive : active-la dans le studio pour voir le niveau."}</p>
-  ${padButtons("mini-pads")}</div></section>
+  ${bankNav("compact")}${padButtons("mini-pads")}</div></section>
   <section class="modules" aria-label="Où en est le studio">
   <article class="card module"><h3>Parcours des élèves</h3>${segments(data.progress.length,lessons.length)}<p class="meta">${data.progress.length} sur ${lessons.length} activités terminées</p>${link("Ouvrir le parcours","parcours")}</article>
   <article class="card module"><h3>Studio prêt ?</h3>${segments(data.studio.length,studioChecks.length)}<p class="meta">${data.studio.length} sur ${studioChecks.length} vérifications faites</p>${link("Vérifier le studio","technique")}</article>
@@ -400,7 +435,7 @@ function studioPanel() {
       <label class="field">Volume du casque<input id="studio-monitor-level" type="range" min="0" max="100" value="${studio.monitorLevel}"></label>
       ${typeof Audio!=="undefined" && "setSinkId" in Audio.prototype?`<label class="field">Sortie d’écoute<select id="studio-sink"><option value="">Sortie par défaut du poste</option>${studio.outputs.map((device,index)=>`<option value="${e(device.deviceId)}" ${device.deviceId===studio.sink?"selected":""}>${e(device.label || `Sortie audio ${index+1}`)}</option>`).join("")}</select></label>`:""}</div>
       <p class="meta">Cette écoute n’est jamais enregistrée. Avec « Mix complet », branche un casque : le micro passerait sinon dans les haut-parleurs et créerait un larsen. L’écoute passe par le navigateur et peut avoir un léger retard.</p></div>
-    ${consoleMode?"":`<div class="row between section"><h3>Jingles F1 à F8</h3>${link("Affecter les jingles","sons")}</div>${padButtons("studio-pads")}`}
+    ${consoleMode?"":`<div class="row between section"><h3>Cartouchier F1 à F8</h3>${link(bank===0?"Affecter les jingles":"Voir le cartouchier","sons")}</div>${bankNav()}${padButtons("studio-pads")}`}
     ${recordingUrl?`<div class="section"><h3>Dernière prise</h3><div class="row"><audio controls preload="metadata" src="${e(recordingUrl)}"></audio><a class="button" download="${e(recordingName)}" href="${e(recordingUrl)}">Télécharger la prise</a></div><p class="meta">Télécharge le fichier avant de quitter ou de recharger cette page.</p></div>`:""}
   </section>`;
 }
@@ -432,7 +467,7 @@ const ptBody = () => prompter.querySelector(".pt-scroll");
 function ptBlocks(item) {
   return item.cues.map((cue,index)=>{
     const pad = cue.pad ? data.pads[cue.pad-1] : null;
-    const marker = cue.pad ? `<${studio.mode==="classroom"?'button data-action="play" data-slot="'+(cue.pad-1)+'"':'span'} class="pt-jingle" style="--pad:${colors[cue.pad-1]}"><strong>F${cue.pad}</strong> ${e(pad?.label || "bouton libre")}</${studio.mode==="classroom"?"button":"span"}>`
+    const marker = cue.pad ? `<${studio.mode==="classroom"?'button data-action="play" data-bank="0" data-slot="'+(cue.pad-1)+'"':'span'} class="pt-jingle" style="--pad:${colors[cue.pad-1]}"><strong>F${cue.pad}</strong> ${e(pad?.label || "bouton libre")}</${studio.mode==="classroom"?"button":"span"}>`
       : ["Générique","Jingle"].includes(cue.type) ? `<span class="pt-jingle" style="--pad:#ffb53d">${e(cue.type)}</span>` : "";
     const off = run.mode!=="Régie" && cue.role!==run.mode;
     return `<section class="pt-cue" data-index="${index}" ${off?"data-off":""}><header><span class="pt-num">${index+1} / ${item.cues.length}</span><h2>${e(cue.title)}</h2><span class="pt-who">${[cue.speaker,cue.mic,duration(cue.seconds)].filter(Boolean).map(e).join(" · ")}</span>${marker}</header>
@@ -603,13 +638,14 @@ async function loadStarter(manual=false) {
   } finally { starterBusy = false; }
 }
 function pads() {
-  return head("Cartouchier","Préécoute les sons, prépare les repères F1 à F8 et reporte les affectations sur les boutons physiques.")+soundsNotice()+
-    `<div class="actions no-print">${button("Couper le son","stopSound")}${button("Recharger les jingles de départ","starter")}${button("Imprimer les affectations","print")}</div><div class="grid section">${data.pads.map((pad,i)=>{
+  const own = bank===0, shown = bankPads();
+  return head("Cartouchier",own?"Préécoute les sons, prépare les repères F1 à F8 et reporte les affectations sur les boutons physiques.":`Cartouchier préchargé « ${e(bankName())} » : huit sons prêts à jouer, que tu peux copier dans « Mes jingles ».`)+(own?soundsNotice():"")+bankNav()+
+    `<div class="actions no-print">${button("Couper le son","stopSound")}${own?button("Recharger les jingles de départ","starter"):""}${button("Imprimer les affectations","print")}</div>${own?"":`<p class="card no-print">Cartouchier préchargé, non modifiable. Chaque son est une création de synthèse libre de droits (licence MIT, voir README). « Copier dans Mes jingles » le range dans le premier bouton libre de ton cartouchier personnel.</p>`}<div class="grid section${bankAnim?` bank-in-${bankAnim>0?"r":"l"}`:""}">${shown.map((pad,i)=>{
       const source = jingleFiles.find(file=>file.path===pad.source);
-      const assigned = Boolean(pad.source || pad.custom);
+      const assigned = hasSound(pad);
       return `<section class="card pad" style="--pad:${colors[i]}"><div class="cap" aria-hidden="true" ${assigned?"":"data-empty"}>F${i+1}</div><h3><span class="sr">F${i+1} · </span>${e(pad.label || source?.name || (pad.custom?"Son importé":"Libre"))}</h3>
-      <p class="meta">${e(source?.name || pad.filename || "Aucun fichier affecté")}<br>${e(pad.license || "Crédit ou autorisation à renseigner")}</p>
-      <div class="actions no-print">${button("Écouter","play",`data-slot="${i}" ${pad.source||pad.custom?"":"disabled"}`)}${button("Affecter","editPad",`data-slot="${i}"`)}${button("Libérer","clearPad",`data-slot="${i}" ${pad.source||pad.custom||pad.label?"":"disabled"}`,"danger")}</div></section>`;
+      <p class="meta">${e(source?.name || pad.filename || (pad.preset?"Son préchargé":"Aucun fichier affecté"))}<br>${e(pad.license || "Crédit ou autorisation à renseigner")}</p>
+      <div class="actions no-print">${button("Écouter","play",`data-slot="${i}" ${assigned?"":"disabled"}`)}${own?button("Affecter","editPad",`data-slot="${i}"`)+button("Libérer","clearPad",`data-slot="${i}" ${assigned||pad.label?"":"disabled"}`,"danger"):button("Copier dans Mes jingles","copyPreset",`data-slot="${i}"`)}</div></section>`;
     }).join("")}</div>
     <section class="section card"><h2>Charger les boutons sur la RØDECaster Pro</h2>
     <p><strong>Import direct</strong> · Branche la console en USB à un PC Windows ou à un Mac. Dans RØDECaster Pro Companion, sélectionne le bouton et importe le fichier.</p>
@@ -654,6 +690,25 @@ function editPad(slot) {
   };
   dialog.showModal();
 }
+async function copyPreset(slot) {
+  const pad = bankPads()[slot];
+  const target = data.pads.findIndex(item=>!item.source && !item.custom && !item.label);
+  if (!pad?.preset) return;
+  if (target<0) { notice("Les huit boutons de « Mes jingles » sont occupés : libère-en un d’abord.",true); return; }
+  let id;
+  try {
+    const blob = await presetBlob(pad.preset);
+    id = uid();
+    await soundStore("readwrite",store=>store.put(blob,id));
+    const next = structuredClone(data);
+    next.pads[target] = {label:pad.label,source:"",license:presetLicense,custom:id,filename:pad.preset.split("/").pop()};
+    if (!persist(next)) throw Error("La copie n’a pas été sauvegardée.");
+    notice(`« ${pad.label} » copié dans F${target+1} de Mes jingles.`);
+  } catch (error) {
+    if (id) soundStore("readwrite",store=>store.delete(id)).catch(()=>{});
+    notice(error.message || "Copie impossible.",true);
+  }
+}
 let playbackRequest = 0;
 let playbackUrl;
 function stopSound() {
@@ -663,13 +718,19 @@ function stopSound() {
   if (playbackUrl) { URL.revokeObjectURL(playbackUrl); playbackUrl = undefined; }
   audioSlot = undefined;
 }
-async function play(slot) {
-  if (audioSlot===slot && audio && !audio.paused) { stopSound(); notice("Lecture arrêtée."); return; }
+async function play(slot, from=bank) {
+  const padId = `${from}:${slot}`;
+  if (audioSlot===padId && audio && !audio.paused) { stopSound(); notice("Lecture arrêtée."); return; }
   stopSound();
   const request = playbackRequest;
-  const pad = data.pads[slot];
+  const pad = bankPads(from)[slot];
   try {
     let source = pad.source ? pathURL(pad.source) : "";
+    if (pad.preset) {
+      const blob = await presetBlob(pad.preset);
+      if (request!==playbackRequest) return;
+      source = playbackUrl = URL.createObjectURL(blob);
+    }
     if (pad.custom) {
       const file = await soundStore("readonly",store=>store.get(pad.custom));
       if (request!==playbackRequest) return;
@@ -685,10 +746,10 @@ async function play(slot) {
       await graph.context.resume();
       if (request!==playbackRequest) return;
     }
-    audioSlot = slot;
+    audioSlot = padId;
     audio.onended = () => { if (request===playbackRequest) stopSound(); };
     await audio.play();
-    if (request===playbackRequest) notice(`Lecture de F${slot+1}.`);
+    if (request===playbackRequest) notice(`Lecture de F${slot+1}${from>0?` · ${bankName(from)}`:""}.`);
   } catch (error) {
     if (request!==playbackRequest) return;
     stopSound();
@@ -954,7 +1015,7 @@ function navStatus(page) {
   if (page==="accueil") return `${data.episodes.length} émission${data.episodes.length>1?"s":""}`;
   if (page==="emissions") return item ? item.title : "Aucune émission";
   if (page==="regie") return recorder ? "Enregistrement en cours" : studio.graph ? "Entrée active" : "Entrée inactive";
-  if (page==="sons") return `${data.pads.filter(pad=>pad.source||pad.custom).length} / ${data.pads.length} boutons affectés`;
+  if (page==="sons") return `${data.pads.filter(hasSound).length} / ${data.pads.length} boutons · ${bankCount()} cartouchiers`;
   if (page==="formation") return `${data.progress.length} / ${lessons.length} activités · ${data.studio.length} / ${studioChecks.length} contrôles`;
   return `${catalogue.filter(file=>!jingleFiles.includes(file)).length} documents`;
 }
@@ -1228,14 +1289,14 @@ const actions = {
   ptToggle:()=>ptToggle(), ptPrev:()=>ptGo(run.index-1), ptNext:()=>ptGo(run.index+1),
   ptClock:()=>{ actions.clock(); ptRefresh(); },
   ptMirror:()=>{ pt.mirror=!pt.mirror; ptSave(); ptRefresh(); },
-  play:({slot})=>play(+slot), stopSound:()=>{stopSound();notice("Lecture arrêtée.");}, editPad:({slot})=>editPad(+slot),
+  play:({slot,bank:from})=>play(+slot,from===undefined?undefined:+from), bank:({dir})=>setBank(bank+Number(dir)), bankTo:({to})=>setBank(Number(to)), copyPreset:({slot})=>copyPreset(+slot), stopSound:()=>{stopSound();notice("Lecture arrêtée.");}, editPad:({slot})=>editPad(+slot),
   clearPad:({slot})=>{
     if (!confirm(`Libérer le bouton F${+slot+1} ?`)) return;
     const next=structuredClone(data);
     const custom=next.pads[slot].custom;
     next.pads[slot]={label:"",source:"",license:""};
     if (persist(next)) {
-      if (audioSlot===+slot) stopSound();
+      if (audioSlot===`0:${slot}`) stopSound();
       if (custom) soundStore("readwrite",store=>store.delete(custom)).catch(()=>{});
     }
   },

@@ -255,3 +255,23 @@ button.onair-off,button[data-action=onair][aria-pressed=true]{background:var(--t
 :root[data-theme=dark][data-sky=on] aside{background:color-mix(in srgb,var(--rail) 70%,transparent)}
 :root[data-theme=dark][data-sky=on] .card,:root[data-theme=dark][data-sky=on] .board-main,:root[data-theme=dark][data-sky=on] .pad{background-color:color-mix(in srgb,var(--panel) 78%,transparent)}
 @media print{#ciel{display:none!important}}
+
+/* Cartouchiers : navigation entre les banques */
+.bank-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+.bank-nav.compact{margin:4px 0 8px;gap:8px}
+.bank-title{flex:1;min-width:0;display:grid;justify-items:center;gap:2px;text-align:center}
+.bank-title strong{font-family:var(--f-display);font-size:1.4rem;line-height:1.1;letter-spacing:.02em}
+.bank-nav.compact .bank-title strong{font-size:1.1rem}
+.bank-title .meta{margin:0}
+.bank-arrow{width:44px;min-width:44px;height:44px;padding:0;font-size:1.7rem;line-height:1}
+.bank-nav.compact .bank-arrow{width:36px;min-width:36px;height:36px;font-size:1.4rem}
+.bank-dots{display:flex;gap:2px}
+.bank-dot{position:relative;width:24px;min-width:24px;height:24px;padding:0;border:0;background:none;box-shadow:none}
+.bank-dot::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--muted);opacity:.55}
+.bank-dot[aria-current=true]::before{background:var(--amber);opacity:1;inset:6px;box-shadow:0 0 8px var(--amber)}
+:root[data-theme=light] .bank-dot[aria-current=true]::before{background:var(--link);box-shadow:none}
+@keyframes bank-r{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes bank-l{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.bank-in-r{animation:bank-r .22s ease-out}
+.bank-in-l{animation:bank-l .22s ease-out}
+@media(prefers-reduced-motion:reduce){.bank-in-r,.bank-in-l{animation:none}}

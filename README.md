@@ -40,7 +40,7 @@ Dans le Studio, **Prompteur plein écran** affiche tout le conducteur en grand, 
 
 ## Licence
 
-MIT, voir `LICENSE`. L'encodeur MP3 est sous LGPL 3.0 (voir plus haut). Les polices intégrées (Barlow Condensed, IBM Plex Sans, DSEG7) sont sous SIL Open Font License 1.1, voir `src/fonts/LICENCES.txt`. Le partage de ressources du collège est public, par décision de l'établissement (guides RØDE et musiques compris) ; chaque document garde les droits de son auteur.
+MIT, voir `LICENSE`, y compris pour les 32 sons de synthèse des cartouchiers préchargés (`sons/banques/`, générés par `_outils/generer_sons.py`). L'encodeur MP3 est sous LGPL 3.0 (voir plus haut). Les polices intégrées (Barlow Condensed, IBM Plex Sans, DSEG7) sont sous SIL Open Font License 1.1, voir `src/fonts/LICENCES.txt`. Le partage de ressources du collège est public, par décision de l'établissement (guides RØDE et musiques compris) ; chaque document garde les droits de son auteur.
 
 ## Données : à lire avant la première séance
 

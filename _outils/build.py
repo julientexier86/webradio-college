@@ -3,7 +3,7 @@
 
 Utilisation : python3 _outils/build.py
 Aucune dépendance externe. Le fichier produit contient la feuille de style
-et les trois scripts (catalogue, fiches, application) en ligne.
+et les quatre scripts (catalogue, fiches, banques, application) en ligne.
 """
 import base64
 from pathlib import Path
@@ -15,7 +15,7 @@ modele = (src / "index.template.html").read_text(encoding="utf-8")
 style = (src / "style.css").read_text(encoding="utf-8")
 # Encodeur MP3 (LGPL, fichier séparé et remplaçable) : voir src/vendor/LISEZMOI.txt
 encodeur = (src / "vendor" / "lame.min.js").read_text(encoding="utf-8")
-script = "\n".join([encodeur] + [(src / nom).read_text(encoding="utf-8") for nom in ("catalogue.js", "fiches.js", "app.js")])
+script = "\n".join([encodeur] + [(src / nom).read_text(encoding="utf-8") for nom in ("catalogue.js", "fiches.js", "banques.js", "app.js")])
 
 def police(nom, famille, graisse):
     donnees = base64.b64encode((src / "fonts" / nom).read_bytes()).decode()

@@ -11,11 +11,12 @@
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
+<canvas id="ciel" aria-hidden="true"></canvas>
 <div class="layout">
 <aside>
   <a class="brand" href="#accueil"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 14v-4M8 18V6M12 21V3M16 17V7M20 14v-4"/></svg></span><span>Webradio<small id="brand-place"></small></span></a>
   <nav id="nav" aria-label="Navigation principale"></nav>
-  <div class="storage"><strong>Données de ce navigateur</strong><button id="backup">Sauvegarder le studio</button><label class="file-button">Restaurer une sauvegarde<input type="file" id="restore" accept=".json,application/json"></label><button id="rescue" hidden>Récupérer les données illisibles</button><button id="settings">Réglages</button><button id="theme">Passer au thème clair</button><small id="app-version" class="version"></small></div>
+  <div class="storage"><strong>Données de ce navigateur</strong><button id="backup">Sauvegarder le studio</button><label class="file-button">Restaurer une sauvegarde<input type="file" id="restore" accept=".json,application/json"></label><button id="rescue" hidden>Récupérer les données illisibles</button><button id="settings">Réglages</button><button id="theme">Passer au thème clair</button><button id="sky" aria-pressed="true">Ciel étoilé : activé</button><small id="app-version" class="version"></small></div>
 </aside>
 <main id="main" tabindex="-1">
   <div id="bar" data-state="ready"><span class="lamp" aria-hidden="true"></span><div class="bar-text"><strong id="bar-state">Prêt</strong><span id="bar-title"></span></div><span class="onair-badge" id="bar-onair" hidden>ON AIR</span><span class="lcd" id="bar-clock" data-ghost="88:88">00:00</span></div>

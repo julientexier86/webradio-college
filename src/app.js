@@ -890,7 +890,9 @@ function updateBar() {
   const bar=$("#bar");
   if (!bar) return;
   const item=episode();
+  const before=bar.dataset.state;
   bar.dataset.state=studio.onair?"onair":recorder?"rec":studio.graph?"live":"ready";
+  if ((before==="onair")!==(bar.dataset.state==="onair")) sky.refresh();
   $("#bar-state").textContent=studio.onair?(recorder?"À l’antenne · enregistrement en cours":"À l’antenne"):recorder?"Enregistrement en cours":studio.graph?"Entrée active":"Prêt";
   $("#bar-onair").hidden=!studio.onair;
   $("#bar-title").textContent=item?item.title:"Aucune émission sélectionnée";
@@ -981,7 +983,64 @@ $("#theme").onclick = () => {
   theme = theme==="light" ? "dark" : "light";
   try { localStorage.setItem(themeKey,theme); } catch { /* préférence non conservée */ }
   applyTheme(theme);
+  sky.refresh();
 };
+
+// Ciel étoilé : un seul canvas, discret ; rouge pendant l’antenne ; figé si les animations sont réduites.
+const skyKey = `${key}-ciel`;
+const sky = (() => {
+  const canvas = $("#ciel"); let g = null;
+  try { g = canvas.getContext("2d"); } catch { /* canvas indisponible : pas de ciel */ }
+  const still = typeof matchMedia==="function" ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
+  let on = true, stars = [], width = 0, height = 0, red = 0, last = 0, raf = 0;
+  try { if (localStorage.getItem(skyKey)==="off") on = false; } catch { /* ciel activé par défaut */ }
+  function resize() {
+    const ratio = Math.min(2,devicePixelRatio||1);
+    width = innerWidth; height = innerHeight;
+    canvas.width = width*ratio; canvas.height = height*ratio;
+    g?.setTransform(ratio,0,0,ratio,0,0);
+    stars = Array.from({length:Math.round(width*height/9000)},()=>({x:Math.random()*width,y:Math.random()*height,r:.4+Math.random()*1.1,a:.25+Math.random()*.55,s:.15+Math.random()*.5,p:Math.random()*6.28,v:.05+Math.random()*.2}));
+  }
+  function draw(now,dt) {
+    g.clearRect(0,0,width,height);
+    for (const s of stars) {
+      if (dt) { s.y -= s.v*dt*6; s.x += s.v*dt*2; if (s.y<-2) s.y = height+2; if (s.x>width+2) s.x = -2; }
+      const twinkle = still.matches ? .85 : .65+.35*Math.sin(now/1000*s.s+s.p);
+      const alpha = Math.min(1,s.a*twinkle*(.55+.45*red)*2.4);
+      g.fillStyle = `rgba(${Math.round(190+65*red)},${Math.round(215-150*red)},${Math.round(255-165*red)},${alpha})`;
+      g.beginPath(); g.arc(s.x,s.y,s.r*1.25,0,6.283); g.fill();
+    }
+  }
+  const visible = () => on && theme==="dark" && !document.hidden;
+  function frame(now) {
+    raf = 0;
+    if (!visible() || !g) return;
+    const target = $("#bar")?.dataset.state==="onair" ? 1 : 0;
+    red = still.matches ? target : red+(target-red)*.04;
+    const dt = last ? Math.min(.1,(now-last)/1000) : 0;
+    last = now;
+    draw(now,still.matches ? 0 : dt);
+    if (!still.matches) raf = requestAnimationFrame(frame);
+  }
+  function refresh() {
+    document.documentElement.dataset.sky = on ? "on" : "off";
+    const button = $("#sky");
+    if (button) { button.textContent = `Ciel étoilé : ${on ? "activé" : "désactivé"}`; button.setAttribute("aria-pressed",String(on)); }
+    last = 0;
+    if (!raf && visible() && g) raf = requestAnimationFrame(frame);
+  }
+  resize();
+  addEventListener("resize",() => { resize(); refresh(); });
+  document.addEventListener("visibilitychange",refresh);
+  still.addEventListener?.("change",refresh);
+  $("#sky").onclick = () => {
+    on = !on;
+    try { localStorage.setItem(skyKey,on?"on":"off"); } catch { /* préférence non conservée */ }
+    refresh();
+  };
+  refresh();
+  return {refresh};
+})();
 
 function editSettings() {
   form("Réglages de l’établissement",

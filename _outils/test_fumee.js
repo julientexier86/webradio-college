@@ -24,6 +24,7 @@ function boot(prepare) {
       window.confirm = () => true;
       window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
       window.HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+      window.HTMLCanvasElement.prototype.getContext = () => ({setTransform(){},clearRect(){},beginPath(){},arc(){},fill(){}});
       window.URL.createObjectURL = () => "blob:test";
       window.URL.revokeObjectURL = () => {};
       window.HTMLAnchorElement.prototype.click = function () { if (this.download) downloads.push(this.download); };
@@ -110,6 +111,13 @@ const submitDialog = (app) => {
   ok(app.document.querySelectorAll("#view img").length === 0, "titre piégé affiché comme texte");
   const saved = JSON.parse(app.window.localStorage.getItem(KEY));
   ok(saved.episodes.length === 1, "émission enregistrée dans le navigateur");
+
+  // Ciel étoilé : activé par défaut, réglage conservé, rouge en antenne
+  ok(app.document.documentElement.dataset.sky === "on", "ciel étoilé activé par défaut");
+  app.document.querySelector("#sky").onclick();
+  ok(app.document.documentElement.dataset.sky === "off" && app.window.localStorage.getItem(KEY + "-ciel") === "off", "ciel désactivable et réglage conservé");
+  app.document.querySelector("#sky").onclick();
+  ok(app.document.querySelector("#sky").getAttribute("aria-pressed") === "true", "ciel réactivable");
 
   // 5. Sauvegarde datée et compatibilité avec la version complète
   app.document.querySelector("#backup").onclick();

@@ -247,3 +247,11 @@ main{order:3}
 button.onair-on{background:transparent;border-color:var(--tally);color:var(--tally)}
 button.onair-off,button[data-action=onair][aria-pressed=true]{background:var(--tally);border-color:var(--tally);color:#fff}
 @media(prefers-reduced-motion:reduce){.onair-badge,#bar[data-state=onair] .lamp{animation:none}}
+
+/* Ciel étoilé : calque unique derrière la mise en page, thème sombre seulement */
+#ciel{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
+:root[data-theme=dark][data-sky=on] #ciel{display:block}
+:root[data-theme=dark][data-sky=on] .layout{position:relative;z-index:1}
+:root[data-theme=dark][data-sky=on] aside{background:color-mix(in srgb,var(--rail) 70%,transparent)}
+:root[data-theme=dark][data-sky=on] .card,:root[data-theme=dark][data-sky=on] .board-main,:root[data-theme=dark][data-sky=on] .pad{background-color:color-mix(in srgb,var(--panel) 78%,transparent)}
+@media print{#ciel{display:none!important}}

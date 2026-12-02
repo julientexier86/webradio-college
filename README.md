@@ -15,7 +15,7 @@ Ouvrir `index.html` dans un navigateur récent, ou l'adresse publiée par la For
 5. **Se former, installer, enregistrer** : fiches de séance, installation du studio et prise de son, parcours, lexique et rôles (trois onglets).
 6. **Ressources** : guides, autorisations, plans du studio et modèles.
 
-Le thème est sombre par défaut ; le bouton en bas du menu bascule vers le thème clair (choix conservé dans le navigateur). Sur téléphone, le menu devient une barre défilante.
+Le thème est sombre par défaut ; le bouton en bas du menu bascule vers le thème clair (choix conservé dans le navigateur). Un **ciel étoilé** très discret anime le fond du thème sombre et passe au rouge pendant l'antenne ; il s'arrête tout seul si le système demande de réduire les animations, et le bouton « Ciel étoilé » du menu le coupe. Sur téléphone, le menu devient une barre défilante.
 
 ## Format de la prise
 
